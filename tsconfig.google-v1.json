@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "task/GoogleFederatedAuth/GoogleFederatedAuthV1/dist",
+    "rootDir": "task"
+  },
+  "include": [
+    "task/GoogleFederatedAuth/GoogleFederatedAuthV1/src/**/*.ts",
+    "task/shared/src/**/*.ts"
+  ]
+}
