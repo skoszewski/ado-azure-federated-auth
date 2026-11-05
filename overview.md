@@ -15,7 +15,7 @@ Publishes the OIDC token as the assertion Terraform's `azurerm` provider exchang
 - inputs: `serviceConnection`, `printTokenHashes`
 - sets: `ARM_OIDC_TOKEN` (secret), `ARM_TENANT_ID`, `ARM_CLIENT_ID`
 
-`AzureFederatedAuth@1` is the Azure-only predecessor. It is frozen.
+`AzureFederatedAuth@1` is the Azure-only predecessor. It is frozen, as is `GoogleFederatedAuth@1`.
 
 ## AzureScopedAccessToken@1
 
@@ -25,17 +25,21 @@ consumers such as `git` that cannot perform the exchange themselves.
 - inputs: `serviceConnection`, `scope`, `accessTokenVariable`, `printTokenHashes`
 - sets: the variable named by `accessTokenVariable` (secret)
 
-## GoogleFederatedAuth@1
+## GoogleFederatedAuth@2
 
-Exchanges the OIDC token at the Google Cloud Security Token Service, optionally impersonating a
-service account. A configured workload identity pool, OIDC provider and IAM binding are a
+Produces Google Cloud credentials in the form selected by `gcpCredentialType`. `accessToken` exchanges
+the OIDC token at the Google Cloud Security Token Service, optionally impersonating a service account.
+`credentialFile` writes the OIDC token and a credential configuration file for tools that perform the
+exchange themselves. A configured workload identity pool, OIDC provider and IAM binding are a
 prerequisite.
 
-- inputs: `serviceConnection`, `gcpWorkloadIdentityProvider`, `gcpServiceAccountEmail`,
-  `gcpProjectId`, `gcpRegion`, `gcpScopes`, `gcpAccessTokenVariable`, `gcpTokenLifetimeSeconds`,
-  `gcpStsTokenUrl`, `printOidcClaims`, `printTokenHashes`
-- sets: the variable named by `gcpAccessTokenVariable`, by default `GOOGLE_OAUTH_ACCESS_TOKEN`
-  (secret), `GOOGLE_CLOUD_PROJECT`, `GOOGLE_REGION`, `GCP_ACCESS_TOKEN_EXPIRY`
+- inputs: `serviceConnection`, `gcpWorkloadIdentityProvider`, `gcpCredentialType`,
+  `gcpServiceAccountEmail`, `gcpProjectId`, `gcpRegion`, `gcpScopes`, `gcpAccessTokenVariable`,
+  `gcpTokenLifetimeSeconds`, `gcpStsTokenUrl`, `printOidcClaims`, `printTokenHashes`
+- sets with `accessToken`: the variable named by `gcpAccessTokenVariable`, by default
+  `GOOGLE_OAUTH_ACCESS_TOKEN` (secret), `GCP_ACCESS_TOKEN_EXPIRY`
+- sets with `credentialFile`: `GOOGLE_APPLICATION_CREDENTIALS`
+- sets with both: `GOOGLE_CLOUD_PROJECT`, `GOOGLE_REGION`
 
 ## CreateGitAskPassScript@1
 

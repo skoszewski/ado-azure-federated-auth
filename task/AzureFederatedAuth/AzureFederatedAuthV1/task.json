@@ -10,7 +10,7 @@
   "version": {
     "Major": 1,
     "Minor": 1,
-    "Patch": 5
+    "Patch": 6
   },
   "instanceNameFormat": "Configure federated auth: $(serviceConnectionARM)",
   "inputs": [
@@ -39,9 +39,9 @@
     }
   ],
   "execution": {
-    "Node20_1": {
+    "Node24": {
       "target": "dist/index.js"
     }
   },
-  "minimumAgentVersion": "3.225.0"
+  "minimumAgentVersion": "4.269.0"
 }

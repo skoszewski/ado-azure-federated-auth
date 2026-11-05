@@ -9,11 +9,11 @@ any combination.
 | --- | --- |
 | `AzureFederatedAuth@2` | ARM OIDC token and the connection's tenant and client id |
 | `AzureScopedAccessToken@1` | Microsoft Entra access token for a requested resource |
-| `GoogleFederatedAuth@1` | Google Cloud access token through workload identity federation |
+| `GoogleFederatedAuth@2` | Google Cloud access token or credential configuration file through workload identity federation |
 | `CreateGitAskPassScript@1` | git credential helper that feeds an access token to git |
 
-`AzureFederatedAuth@1` is the Azure-only predecessor of `@2`. It is frozen and receives no further
-changes.
+`AzureFederatedAuth@1` is the Azure-only predecessor of `@2`. `AzureFederatedAuth@1` and
+`GoogleFederatedAuth@1` are frozen and receive no further changes.
 
 The three federation tasks require `System.AccessToken` to be available to the job.
 
@@ -84,9 +84,11 @@ git config --global http.https://dev.azure.com/my-org/.extraheader "AUTHORIZATIO
 
 ## GoogleFederatedAuth
 
-Exchanges the OIDC token at the Google Cloud Security Token Service, optionally impersonating a
-service account. The AzureRM service connection here is the OIDC issuer that the Google workload
-identity provider trusts, not a Google Cloud credential.
+Turns the OIDC token into Google Cloud credentials in one of two forms, selected by
+`gcpCredentialType`: an access token, obtained by exchanging the OIDC token at the Google Cloud
+Security Token Service and optionally impersonating a service account, or a credential configuration
+file that lets a Google tool perform that exchange itself. The AzureRM service connection here is the
+OIDC issuer that the Google workload identity provider trusts, not a Google Cloud credential.
 
 A configured Google Cloud workload identity pool, OIDC provider and IAM binding are a prerequisite.
 That setup is out of scope for this repository. `printOidcClaims` prints the `aud` value the
@@ -99,30 +101,78 @@ provider's `--allowed-audiences` has to be configured with.
   `projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/<POOL>/providers/<PROVIDER>`,
   optionally prefixed with `//iam.googleapis.com/`. Use the project **number**, not the project ID
   (required)
+- `gcpCredentialType`: `accessToken` (default) or `credentialFile`.
 - `gcpServiceAccountEmail`: Service account to impersonate. When empty, the federated token is used
   directly (direct resource access).
 - `gcpProjectId`: Default project, set as `GOOGLE_CLOUD_PROJECT`.
 - `gcpRegion`: Default region, set as `GOOGLE_REGION`.
 - `gcpScopes`: OAuth scopes, whitespace or comma separated. Defaults to
-  `https://www.googleapis.com/auth/cloud-platform`.
+  `https://www.googleapis.com/auth/cloud-platform`. Applies to `accessToken`.
 - `gcpAccessTokenVariable`: Name of the secret variable that receives the access token. Defaults to
   `GOOGLE_OAUTH_ACCESS_TOKEN`, and follows the same naming rules as `accessTokenVariable` above.
+  Applies to `accessToken`.
 - `gcpTokenLifetimeSeconds`: Lifetime of the impersonated token. Defaults to the API default of
-  3600.
-- `gcpStsTokenUrl`: Security Token Service endpoint. Change only to target a regional endpoint.
+  3600. With `credentialFile` it is written as `service_account_impersonation.token_lifetime_seconds`.
+- `gcpStsTokenUrl`: Security Token Service endpoint. Change only to target a regional endpoint. With
+  `credentialFile` it is written as `token_url`.
 - `printOidcClaims`: Print the `aud` and `exp` claims of the OIDC token.
-- `printTokenHashes`: Print the SHA256 hash of the issued token to the log.
+- `printTokenHashes`: Print the SHA256 hash of the issued token to the log. Applies to
+  `accessToken`.
 
 ### Pipeline variables set
 
-- the variable named by `gcpAccessTokenVariable` (secret), by default `GOOGLE_OAUTH_ACCESS_TOKEN`
+For both credential types:
+
 - `GOOGLE_CLOUD_PROJECT` (when `gcpProjectId` is set) - read by the Terraform `google` provider and
   by the Google Cloud client libraries as the default project
 - `GOOGLE_REGION` (when `gcpRegion` is set)
+
+For `accessToken`:
+
+- the variable named by `gcpAccessTokenVariable` (secret), by default `GOOGLE_OAUTH_ACCESS_TOKEN`
 - `GCP_ACCESS_TOKEN_EXPIRY` - ISO 8601 expiry of the Google Cloud access token
 
 `gcloud` reads its token and project from `CLOUDSDK_AUTH_ACCESS_TOKEN` and `CLOUDSDK_CORE_PROJECT`;
 map them in the step that runs it.
+
+For `credentialFile`:
+
+- `GOOGLE_APPLICATION_CREDENTIALS` - path of the credential configuration file
+
+### Credential configuration file
+
+With `credentialFile` the task writes two files with mode 600 to `$(Agent.TempDirectory)` and makes
+no call to Google:
+
+- `ado-oidc-token.txt` - the Azure DevOps OIDC token
+- `gcp-wif-creds.json` - an `external_account` credential configuration that names the workload
+  identity provider, the Security Token Service endpoint, the token file and, when
+  `gcpServiceAccountEmail` is set, the service account to impersonate. It is the file
+  `gcloud iam workload-identity-pools create-cred-config` produces.
+
+Google tools read the token file on every exchange, so it has to hold a valid token. The task logs the
+expiry of the OIDC token, and running the task again in the same job rewrites both files with a fresh
+token.
+
+Terraform's `google` provider and the Google Cloud client libraries authenticate from
+`GOOGLE_APPLICATION_CREDENTIALS`. `gcloud` and `bq` do not; they need `gcloud auth login`, which
+stores the account in the `gcloud` configuration directory. On a long-lived agent that account stays
+after the job unless `CLOUDSDK_CONFIG` points at a directory that is removed with the job.
+
+```yaml
+- task: GoogleFederatedAuth@2
+  inputs:
+    serviceConnection: my-arm-connection
+    gcpWorkloadIdentityProvider: projects/123456789/locations/global/workloadIdentityPools/azure-devops/providers/azure-devops-oidc
+    gcpServiceAccountEmail: terraform@my-project.iam.gserviceaccount.com
+    gcpCredentialType: credentialFile
+    gcpProjectId: my-project
+
+- script: |
+    gcloud auth login --cred-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet
+    gcloud projects list
+    bq --project_id="$GOOGLE_CLOUD_PROJECT" ls
+```
 
 ## CreateGitAskPassScript
 
@@ -180,7 +230,7 @@ service connection.
   inputs:
     serviceConnection: my-arm-connection
 
-- task: GoogleFederatedAuth@1
+- task: GoogleFederatedAuth@2
   inputs:
     serviceConnection: my-arm-connection
     gcpWorkloadIdentityProvider: projects/123456789/locations/global/workloadIdentityPools/azure-devops/providers/azure-devops-oidc
@@ -213,6 +263,7 @@ task/
     AzureScopedAccessTokenV1/
   GoogleFederatedAuth/
     GoogleFederatedAuthV1/
+    GoogleFederatedAuthV2/
   CreateGitAskPassScript/
     CreateGitAskPassScriptV1/
 ```
@@ -243,7 +294,8 @@ npm run bump-version -- -c task-v2 patch
 npm run bump-version -- --component task-v2,extension minor
 ```
 
-Components are `extension`, `task-v1`, `task-v2`, `scoped-v1`, `askpass-v1` and `google-v1`; omitting
+Components are `extension`, `task-v1`, `task-v2`, `scoped-v1`, `askpass-v1`, `google-v1` and
+`google-v2`; omitting
 the flag bumps all of them. The release type defaults to `patch`. A task's Major is never changed by the
 script - it is the task's public contract (`AzureFederatedAuth@2`, `AzureScopedAccessToken@1`) - so
 a `major` release type gives tasks a minor bump.

@@ -10,7 +10,7 @@
   "version": {
     "Major": 1,
     "Minor": 0,
-    "Patch": 0
+    "Patch": 1
   },
   "instanceNameFormat": "Create git askpass script",
   "inputs": [
@@ -32,9 +32,9 @@
     }
   ],
   "execution": {
-    "Node20_1": {
+    "Node24": {
       "target": "dist/index.js"
     }
   },
-  "minimumAgentVersion": "3.225.0"
+  "minimumAgentVersion": "4.269.0"
 }

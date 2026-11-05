@@ -10,7 +10,7 @@
   "version": {
     "Major": 2,
     "Minor": 0,
-    "Patch": 2
+    "Patch": 3
   },
   "instanceNameFormat": "Configure federated auth: $(serviceConnection)",
   "inputs": [
@@ -32,9 +32,9 @@
     }
   ],
   "execution": {
-    "Node20_1": {
+    "Node24": {
       "target": "dist/AzureFederatedAuth/AzureFederatedAuthV2/src/index.js"
     }
   },
-  "minimumAgentVersion": "3.225.0"
+  "minimumAgentVersion": "4.269.0"
 }

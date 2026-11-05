@@ -47,5 +47,11 @@ export const TASK_VERSIONS = [
     component: 'google-v1',
     dir: join(TASK_DIR, 'GoogleFederatedAuth', 'GoogleFederatedAuthV1'),
     tsconfig: join(ROOT_DIR, 'tsconfig.google-v1.json')
+  },
+  {
+    name: 'GoogleFederatedAuthV2',
+    component: 'google-v2',
+    dir: join(TASK_DIR, 'GoogleFederatedAuth', 'GoogleFederatedAuthV2'),
+    tsconfig: join(ROOT_DIR, 'tsconfig.google-v2.json')
   }
 ];
