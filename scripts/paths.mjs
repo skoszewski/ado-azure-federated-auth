@@ -53,5 +53,11 @@ export const TASK_VERSIONS = [
     component: 'google-v2',
     dir: join(TASK_DIR, 'GoogleFederatedAuth', 'GoogleFederatedAuthV2'),
     tsconfig: join(ROOT_DIR, 'tsconfig.google-v2.json')
+  },
+  {
+    name: 'InstallTerraformCLIV1',
+    component: 'terraform-v1',
+    dir: join(TASK_DIR, 'InstallTerraformCLI', 'InstallTerraformCLIV1'),
+    tsconfig: join(ROOT_DIR, 'tsconfig.terraform-v1.json')
   }
 ];

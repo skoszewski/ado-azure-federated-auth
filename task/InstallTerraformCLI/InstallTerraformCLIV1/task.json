@@ -1,0 +1,32 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Microsoft/azure-pipelines-task-lib/master/tasks.schema.json",
+  "id": "7e0c4b2a-93d1-4f68-b5ae-2c81d6f0a947",
+  "name": "InstallTerraformCLI",
+  "friendlyName": "Install Terraform CLI",
+  "description": "Takes the requested or the latest Terraform CLI from the agent tool cache, downloading and caching it when it is missing, and adds it to PATH.",
+  "helpMarkDown": "For details, see: https://github.com/skoszewski/ado-azure-federated-auth.git",
+  "category": "Tool",
+  "author": "Slawomir Koszewski",
+  "version": {
+    "Major": 1,
+    "Minor": 0,
+    "Patch": 0
+  },
+  "instanceNameFormat": "Install Terraform $(version)",
+  "inputs": [
+    {
+      "name": "version",
+      "type": "string",
+      "label": "Version",
+      "defaultValue": "latest",
+      "required": false,
+      "helpMarkDown": "`latest`, an exact version such as `1.15.0`, or a semver range such as `1.15.x`, `~1.15.2`, `^1.10.0` or `>=1.10.0 <1.15.0`. `latest` is resolved against releases.hashicorp.com on every run. A range resolves to the highest matching cached version, or to the highest matching release when no cached version matches."
+    }
+  ],
+  "execution": {
+    "Node24": {
+      "target": "dist/index.js"
+    }
+  },
+  "minimumAgentVersion": "4.269.0"
+}

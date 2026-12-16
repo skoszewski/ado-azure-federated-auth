@@ -1,6 +1,6 @@
 # Azure Federated Auth Azure DevOps Extension
 
-Azure DevOps extension containing three workload identity federation tasks and one helper. Each
+Azure DevOps extension containing three workload identity federation tasks and two helpers. Each
 federation task turns an OIDC token issued for an AzureRM service connection into credentials for a
 different consumer, and each requests its own OIDC token, so they are independent and can be used in
 any combination.
@@ -11,6 +11,7 @@ any combination.
 | `AzureScopedAccessToken@1` | Microsoft Entra access token for a requested resource |
 | `GoogleFederatedAuth@2` | Google Cloud access token or credential configuration file through workload identity federation |
 | `CreateGitAskPassScript@1` | git credential helper that feeds an access token to git |
+| `InstallTerraformCLI@1` | Terraform CLI from the agent tool cache, downloaded when missing |
 
 `AzureFederatedAuth@1` is the Azure-only predecessor of `@2`. `AzureFederatedAuth@1` and
 `GoogleFederatedAuth@1` are frozen and receive no further changes.
@@ -220,6 +221,46 @@ Windows agent the script is a `.cmd` file; elsewhere it is a bash script with mo
 git processes those commands start, where the `http.extraheader` form has to be repeated per
 command or written into the configuration.
 
+## InstallTerraformCLI
+
+Looks up the requested version in the agent tool cache (`$(Agent.ToolsDirectory)/terraform`) and
+prepends it to `PATH`. A version that is not cached is resolved through the
+[HashiCorp Releases API](https://releases.hashicorp.com/docs/api/v1/), downloaded from the build URL
+in the release metadata, verified against the release's `SHA256SUMS` and added to the cache.
+
+With `latest`, the newest release is resolved from `api.releases.hashicorp.com` on every run. An
+exact version that is already cached, and a range that a cached version satisfies, need no network
+access. A range that no cached version satisfies resolves to the highest matching release.
+
+Linux and macOS agents need `unzip`.
+
+### Inputs
+
+- `version`: `latest`, an exact version or a
+  [node-semver 5.x range](https://github.com/npm/node-semver/tree/v5.7.2#ranges). Defaults to
+  `latest` (optional)
+
+| Form | Example |
+| --- | --- |
+| Exact | `1.15.0`, `v1.15.0`, `1.15.0-rc1` |
+| X-range | `1.x`, `1.15.x`, `*` |
+| Partial | `1`, `1.15` |
+| Tilde | `~1.15.2` |
+| Caret | `^1.15.2` |
+| Comparators | `>=1.10.0 <1.15.0` |
+| Hyphen | `1.10.0 - 1.15.0` |
+| Union | `1.9.x \|\| 1.15.x` |
+
+### Usage
+
+```yaml
+- task: InstallTerraformCLI@1
+  inputs:
+    version: 1.15.0
+
+- script: terraform version
+```
+
 ## Terraform usage
 
 The following example authenticates both the `azurerm` and `google` providers from a single AzureRM
@@ -266,6 +307,8 @@ task/
     GoogleFederatedAuthV2/
   CreateGitAskPassScript/
     CreateGitAskPassScriptV1/
+  InstallTerraformCLI/
+    InstallTerraformCLIV1/
 ```
 
 Each task version folder is self-contained once built: its own `task.json`, `package.json`,
@@ -294,9 +337,8 @@ npm run bump-version -- -c task-v2 patch
 npm run bump-version -- --component task-v2,extension minor
 ```
 
-Components are `extension`, `task-v1`, `task-v2`, `scoped-v1`, `askpass-v1`, `google-v1` and
-`google-v2`; omitting
-the flag bumps all of them. The release type defaults to `patch`. A task's Major is never changed by the
+Components are `extension`, `task-v1`, `task-v2`, `scoped-v1`, `askpass-v1`, `google-v1`,
+`google-v2` and `terraform-v1`; omitting the flag bumps all of them. The release type defaults to `patch`. A task's Major is never changed by the
 script - it is the task's public contract (`AzureFederatedAuth@2`, `AzureScopedAccessToken@1`) - so
 a `major` release type gives tasks a minor bump.
 

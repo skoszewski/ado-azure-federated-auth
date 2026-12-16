@@ -6,7 +6,7 @@
   "description": "Azure DevOps task runtime dependencies for GoogleFederatedAuth (version 1).",
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=24 <25"
   },
   "dependencies": {
     "azure-pipelines-task-lib": "^5.2.10"

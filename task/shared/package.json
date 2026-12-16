@@ -6,7 +6,7 @@
   "description": "Sources shared by the tasks of the Azure Federated Auth extension.",
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=24 <25"
   },
   "dependencies": {
     "azure-pipelines-task-lib": "^5.2.10"

@@ -36,6 +36,9 @@
       "path": "task/GoogleFederatedAuth"
     },
     {
+      "path": "task/InstallTerraformCLI"
+    },
+    {
       "path": "images",
       "addressable": true
     },
@@ -83,6 +86,16 @@
       ],
       "properties": {
         "name": "task/GoogleFederatedAuth"
+      }
+    },
+    {
+      "id": "4b9d2e61-0a7c-4e35-8f12-d6a3b5c7e890",
+      "type": "ms.vss-distributed-task.task",
+      "targets": [
+        "ms.vss-distributed-task.tasks"
+      ],
+      "properties": {
+        "name": "task/InstallTerraformCLI"
       }
     }
   ]

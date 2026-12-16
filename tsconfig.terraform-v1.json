@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "task/InstallTerraformCLI/InstallTerraformCLIV1/dist",
+    "rootDir": "task/InstallTerraformCLI/InstallTerraformCLIV1/src"
+  },
+  "include": ["task/InstallTerraformCLI/InstallTerraformCLIV1/src/**/*.ts"]
+}

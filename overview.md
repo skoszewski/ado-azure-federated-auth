@@ -1,6 +1,6 @@
 # Azure Federated Auth
 
-Three workload identity federation tasks and one helper. Each federation task turns an OIDC token
+Three workload identity federation tasks and two helpers. Each federation task turns an OIDC token
 issued for an AzureRM service connection into credentials for a different consumer, without any
 stored secret. Each requests its own OIDC token, so they are independent and can be combined in one
 job - for example to authenticate Terraform's `azurerm` provider and backend and its `google`
@@ -49,6 +49,13 @@ configuration.
 
 - inputs: `tokenEnvironmentVariable`, `scriptPath`
 - sets: `GIT_ASKPASS`
+
+## InstallTerraformCLI@1
+
+Adds the Terraform CLI to `PATH` from the agent tool cache. A missing version, or a newer release
+when `latest` is requested, is downloaded, checksum-verified and cached.
+
+- inputs: `version` - `latest`, an exact version or a semver range
 
 Token variables are secret, so later steps map them with `env:` under the name the consuming tool
 expects. For examples, including the Azure DevOps Git access token, see the project README.
